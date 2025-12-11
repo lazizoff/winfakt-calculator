@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>WinFakt Risk Calculator</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #0a0a0f;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --text-primary: #ffffff;
+            --text-secondary: #8892b0;
+            --accent: #ffd700;
+            --accent-secondary: #ffaa00;
+            --success: #00c896;
+            --danger: #ff4444;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-color);
+            min-height: 100vh;
+            padding: 16px;
+            color: var(--text-primary);
+        }
+
+        /* Telegram theme support */
+        body.tg-theme-light {
+            --bg-color: #ffffff;
+            --card-bg: rgba(0, 0, 0, 0.03);
+            --text-primary: #000000;
+            --text-secondary: #666666;
+            --border: rgba(0, 0, 0, 0.1);
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .input-group {
+            margin-bottom: 14px;
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            padding: 12px 14px;
+            padding-right: 45px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        body.tg-theme-light .input-wrapper input {
+            background: rgba(0, 0, 0, 0.04);
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .input-wrapper .suffix {
+            position: absolute;
+            right: 14px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        /* Pair selector */
+        .pair-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .pair-btn {
+            padding: 10px 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .pair-btn.active {
+            background: rgba(255, 215, 0, 0.15);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .pair-btn .pair-name {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 2px;
+        }
+
+        .pair-btn .pair-pip {
+            font-size: 9px;
+            opacity: 0.7;
+        }
+
+        .direction-toggle {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .direction-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .direction-btn.buy.active {
+            background: rgba(0, 200, 150, 0.15);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .direction-btn.sell.active {
+            background: rgba(255, 68, 68, 0.15);
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .results {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.08), rgba(255, 170, 0, 0.05));
+            border-radius: 14px;
+            padding: 16px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+
+        .result-main {
+            text-align: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+
+        .result-main-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .result-main-value {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .result-main-value span {
+            font-size: 16px;
+            color: var(--accent-secondary);
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .result-value {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .result-value.success { color: var(--success); }
+        .result-value.warning { color: var(--accent-secondary); }
+        .result-value.danger { color: var(--danger); }
+
+        .quick-risk {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .quick-risk button {
+            flex: 1;
+            padding: 8px 4px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .quick-risk button:active {
+            background: rgba(255, 215, 0, 0.15);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .info-box {
+            background: rgba(255, 170, 0, 0.1);
+            border: 1px solid rgba(255, 170, 0, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 12px;
+        }
+
+        .info-box p {
+            color: var(--accent-secondary);
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .info-box.danger {
+            background: rgba(255, 68, 68, 0.1);
+            border-color: rgba(255, 68, 68, 0.3);
+        }
+
+        .info-box.danger p {
+            color: var(--danger);
+        }
+
+        .main-button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            border: none;
+            border-radius: 10px;
+            color: #0a0a0f;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer .brand {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .footer .disclaimer {
+            color: var(--text-secondary);
+            font-size: 10px;
+            margin-top: 4px;
+        }
+
+        .pip-info {
+            background: rgba(0, 200, 150, 0.1);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pip-info-label {
+            color: var(--text-secondary);
+            font-size: 11px;
+        }
+
+        .pip-info-value {
+            color: var(--success);
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .section-title {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>RISK CALCULATOR</h1>
+            <p>WinFakt Trade Academy</p>
+        </div>
+
+        <div class="card">
+            <div class="section-title">Valyuta Juftligi</div>
+            <div class="pair-selector" id="pairSelector">
+                <button class="pair-btn active" data-pair="XAUUSD">
+                    <span class="pair-name">🥇 XAU/USD</span>
+                    <span class="pair-pip">Gold</span>
+                </button>
+                <button class="pair-btn" data-pair="EURUSD">
+                    <span class="pair-name">💶 EUR/USD</span>
+                    <span class="pair-pip">Euro</span>
+                </button>
+                <button class="pair-btn" data-pair="GBPUSD">
+                    <span class="pair-name">💷 GBP/USD</span>
+                    <span class="pair-pip">Pound</span>
+                </button>
+                <button class="pair-btn" data-pair="USDJPY">
+                    <span class="pair-name">💴 USD/JPY</span>
+                    <span class="pair-pip">Yen</span>
+                </button>
+                <button class="pair-btn" data-pair="BTCUSD">
+                    <span class="pair-name">₿ BTC/USD</span>
+                    <span class="pair-pip">Bitcoin</span>
+                </button>
+                <button class="pair-btn" data-pair="USDCHF">
+                    <span class="pair-name">🇨🇭 USD/CHF</span>
+                    <span class="pair-pip">Franc</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="input-group">
+                <label>💰 Balans</label>
+                <div class="input-wrapper">
+                    <input type="number" id="balance" placeholder="1000" value="1000">
+                    <span class="suffix">USD</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>📊 Risk Per Trade</label>
+                <div class="input-wrapper">
+                    <input type="number" id="riskPercent" placeholder="1" value="1" step="0.1">
+                    <span class="suffix">%</span>
+                </div>
+                <div class="quick-risk">
+                    <button onclick="setRisk(0.5)">0.5%</button>
+                    <button onclick="setRisk(1)">1%</button>
+                    <button onclick="setRisk(2)">2%</button>
+                    <button onclick="setRisk(3)">3%</button>
+                </div>
+            </div>
+
+            <div class="direction-toggle">
+                <button class="direction-btn buy active" onclick="setDirection('buy')">📈 BUY</button>
+                <button class="direction-btn sell" onclick="setDirection('sell')">📉 SELL</button>
+            </div>
+
+            <div class="input-group">
+                <label>🎯 Entry Price</label>
+                <div class="input-wrapper">
+                    <input type="number" id="entryPrice" placeholder="2650" step="any">
+                    <span class="suffix">USD</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>🛡️ Stop Loss Price</label>
+                <div class="input-wrapper">
+                    <input type="number" id="stopLoss" placeholder="2640" step="any">
+                    <span class="suffix">USD</span>
+                </div>
+            </div>
+
+            <div class="pip-info">
+                <span class="pip-info-label">Stop Loss Distance:</span>
+                <span class="pip-info-value" id="pipDistance">0 punkt</span>
+            </div>
+        </div>
+
+        <div class="card results">
+            <div class="result-main">
+                <div class="result-main-label">Lot Size</div>
+                <div class="result-main-value" id="lotSize">0.00 <span>lots</span></div>
+            </div>
+
+            <div class="result-item">
+                <span class="result-label">Risk Amount</span>
+                <span class="result-value warning" id="riskAmount">$0.00</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Punkt Value</span>
+                <span class="result-value" id="pipValue">$0.00</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Position Size</span>
+                <span class="result-value success" id="positionSize">$0.00</span>
+            </div>
+
+            <div id="warningBox" class="info-box" style="display: none;">
+                <p id="warningText"></p>
+            </div>
+
+            <button class="main-button" onclick="sendToChat()">📤 Chatga Yuborish</button>
+        </div>
+
+        <div class="footer">
+            <div class="brand">⚡ @winfakt_trade</div>
+            <div class="disclaimer">Risk management - muvaffaqiyat kaliti</div>
+        </div>
+    </div>
+
+    <script>
+        // Telegram WebApp initialization
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // Apply Telegram theme
+        if (tg.colorScheme === 'light') {
+            document.body.classList.add('tg-theme-light');
+        }
+
+        // Pair configurations
+        const pairConfigs = {
+            'XAUUSD': { pip: 1, pipValue: 100, name: 'Gold' },
+            'EURUSD': { pip: 0.0001, pipValue: 10, name: 'Euro' },
+            'GBPUSD': { pip: 0.0001, pipValue: 10, name: 'Pound' },
+            'USDJPY': { pip: 0.01, pipValue: 9.2, name: 'Yen' },
+            'BTCUSD': { pip: 1, pipValue: 1, name: 'Bitcoin' },
+            'USDCHF': { pip: 0.0001, pipValue: 11.2, name: 'Franc' }
+        };
+
+        let currentPair = 'XAUUSD';
+        let direction = 'buy';
+
+        // Get all inputs
+        const balanceInput = document.getElementById('balance');
+        const riskPercentInput = document.getElementById('riskPercent');
+        const entryPriceInput = document.getElementById('entryPrice');
+        const stopLossInput = document.getElementById('stopLoss');
+
+        // Add event listeners
+        [balanceInput, riskPercentInput, entryPriceInput, stopLossInput].forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+
+        // Pair selector
+        document.querySelectorAll('.pair-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.pair-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentPair = this.dataset.pair;
+                updatePlaceholders();
+                calculate();
+            });
+        });
+
+        function updatePlaceholders() {
+            if (currentPair === 'XAUUSD') {
+                entryPriceInput.placeholder = '2650';
+                stopLossInput.placeholder = '2640';
+            } else if (currentPair === 'BTCUSD') {
+                entryPriceInput.placeholder = '95000';
+                stopLossInput.placeholder = '94000';
+            } else if (currentPair === 'USDJPY') {
+                entryPriceInput.placeholder = '150.50';
+                stopLossInput.placeholder = '149.50';
+            } else {
+                entryPriceInput.placeholder = '1.0850';
+                stopLossInput.placeholder = '1.0800';
+            }
+        }
+
+        function setRisk(percent) {
+            riskPercentInput.value = percent;
+            calculate();
+            tg.HapticFeedback.impactOccurred('light');
+        }
+
+        function setDirection(dir) {
+            direction = dir;
+            document.querySelectorAll('.direction-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.direction-btn.${dir}`).classList.add('active');
+            calculate();
+            tg.HapticFeedback.impactOccurred('light');
+        }
+
+        function calculate() {
+            const config = pairConfigs[currentPair];
+            const balance = parseFloat(balanceInput.value) || 0;
+            const riskPercent = parseFloat(riskPercentInput.value) || 0;
+            const entryPrice = parseFloat(entryPriceInput.value) || 0;
+            const stopLoss = parseFloat(stopLossInput.value) || 0;
+
+            const riskAmount = balance * (riskPercent / 100);
+
+            let priceDiff = direction === 'buy'
+                ? entryPrice - stopLoss
+                : stopLoss - entryPrice;
+
+            const pipsDistance = Math.abs(priceDiff / config.pip);
+
+            let lotSize = 0;
+            if (pipsDistance > 0 && config.pipValue > 0) {
+                lotSize = riskAmount / (pipsDistance * config.pipValue);
+            }
+            lotSize = Math.floor(lotSize * 100) / 100;
+
+            let positionSize = 0;
+            if (currentPair === 'XAUUSD') {
+                positionSize = lotSize * 100 * entryPrice;
+            } else if (currentPair === 'BTCUSD') {
+                positionSize = lotSize * entryPrice;
+            } else {
+                positionSize = lotSize * 100000;
+            }
+
+            // Update UI
+            document.getElementById('lotSize').innerHTML = lotSize.toFixed(2) + ' <span>lots</span>';
+            document.getElementById('riskAmount').textContent = '$' + riskAmount.toFixed(2);
+            document.getElementById('pipValue').textContent = '$' + config.pipValue.toFixed(2) + '/punkt';
+            document.getElementById('pipDistance').textContent = pipsDistance.toFixed(1) + ' punkt';
+            document.getElementById('positionSize').textContent = '$' + positionSize.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+            // Warnings
+            const warningBox = document.getElementById('warningBox');
+            const warningText = document.getElementById('warningText');
+            let warnings = [];
+
+            if (riskPercent > 2) {
+                warnings.push('⚠️ Risk 2% dan yuqori!');
+            }
+            if (direction === 'buy' && stopLoss >= entryPrice && stopLoss > 0) {
+                warnings.push('❌ BUY uchun SL past bo\'lishi kerak!');
+            }
+            if (direction === 'sell' && stopLoss <= entryPrice && stopLoss > 0) {
+                warnings.push('❌ SELL uchun SL yuqori bo\'lishi kerak!');
+            }
+
+            if (warnings.length > 0) {
+                warningBox.style.display = 'block';
+                warningBox.className = warnings.some(w => w.includes('❌')) ? 'info-box danger' : 'info-box';
+                warningText.innerHTML = warnings.join('<br>');
+            } else {
+                warningBox.style.display = 'none';
+            }
+        }
+
+        function sendToChat() {
+            const balance = balanceInput.value;
+            const riskPercent = riskPercentInput.value;
+            const entryPrice = entryPriceInput.value;
+            const stopLoss = stopLossInput.value;
+            const lotSize = document.getElementById('lotSize').textContent.replace(' lots', '');
+            const riskAmount = document.getElementById('riskAmount').textContent;
+            const pipDistance = document.getElementById('pipDistance').textContent;
+
+            const text = `📊 TRADE SETUP
+━━━━━━━━━━━━━━━
+💱 ${currentPair}
+📈 ${direction.toUpperCase()}
+━━━━━━━━━━━━━━━
+🎯 Entry: ${entryPrice}
+🛡️ Stop Loss: ${stopLoss}
+📏 Distance: ${pipDistance}
+━━━━━━━━━━━━━━━
+💰 Balance: $${balance}
+⚠️ Risk: ${riskPercent}% (${riskAmount})
+✅ LOT: ${lotSize} lots
+━━━━━━━━━━━━━━━
+⚡ @winfakt_trade`;
+
+            tg.sendData(text);
+            tg.HapticFeedback.notificationOccurred('success');
+        }
+
+        // Initial calculation
+        calculate();
+
+        // Main button via Telegram
+        tg.MainButton.setText('📤 Chatga Yuborish');
+        tg.MainButton.onClick(sendToChat);
+        // tg.MainButton.show(); // Uncomment if you want to use Telegram's main button
+    </script>
+</body>
+</html>
